@@ -1,0 +1,39 @@
+name: Build AnarchyCore
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak zip di runner
+        run: |
+          if [ ! -f pom.xml ]; then
+            z=$(ls *.zip | grep -i source | head -n1)
+            echo "Ekstrak $z"
+            unzip -q -o "$z" -x '.github/*' '__MACOSX/*'
+          fi
+          if [ ! -f pom.xml ]; then
+            f=$(find . -maxdepth 3 -name pom.xml -not -path './.git/*' | head -n1)
+            cp -a "$(dirname "$f")"/. .
+          fi
+          ls
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build
+        run: mvn -B clean package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnarchyCore-jar
+          path: target/AnarchyCore-1.0.0.jar
+          
